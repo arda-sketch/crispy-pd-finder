@@ -66,7 +66,7 @@ def run_scan_command(args: argparse.Namespace) -> int:
     )
 
     try:
-        output = run_scan(config)
+        output = run_scan(config, progress_cb=lambda msg: print(f"[pii-scan] {msg}", file=sys.stderr))
     except PreflightError as exc:
         print(str(exc), file=sys.stderr)
         return 2

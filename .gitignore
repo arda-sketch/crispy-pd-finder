@@ -1,0 +1,35 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+
+# Virtual environments
+.venv/
+venv/
+env/
+app/.venv/
+
+# Build / packaging
+build/
+dist/
+*.egg-info/
+
+# App outputs
+app/out/
+app/out_smoke/
+
+# IDE/editor
+.vscode/
+.idea/
+
+# Local notebooks/checkpoints
+.ipynb_checkpoints/

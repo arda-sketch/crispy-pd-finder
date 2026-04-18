@@ -6,6 +6,7 @@ import shutil
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import asdict
 from pathlib import Path
+from typing import Callable
 
 from .classify import categories_from_groups, resolve_uz
 from .detect import detect_entities, summarize_confirmed_by_group
@@ -16,6 +17,9 @@ from .writer import write_result_csv
 
 class PreflightError(RuntimeError):
     pass
+
+
+ProgressCallback = Callable[[str], None]
 
 
 def parse_include_exts(raw: str | None) -> set[str]:
@@ -139,13 +143,22 @@ def _scan_single_file(path_str: str, config_dict: dict) -> dict:
         return asdict(result)
 
 
-def run_scan(config: ScanConfig) -> Path:
+def run_scan(config: ScanConfig, progress_cb: ProgressCallback | None = None) -> Path:
+    def emit(message: str) -> None:
+        if progress_cb is not None:
+            progress_cb(message)
+
+    emit("Starting preflight checks...")
     ensure_runtime_dependencies(config.include_exts)
+    emit("Preflight checks passed.")
 
     files = discover_files(config.root, config.include_exts)
     indexed_files = list(enumerate(files))
+    total = len(indexed_files)
+    emit(f"Discovered {total} files to scan.")
 
     by_index: dict[int, FileScanResult] = {}
+    errors_count = 0
 
     worker_payload = {
         "root": str(config.root),
@@ -161,7 +174,13 @@ def run_scan(config: ScanConfig) -> Path:
     if config.workers <= 1:
         for idx, path in indexed_files:
             raw = _scan_single_file(str(path), worker_payload)
-            by_index[idx] = FileScanResult(**raw)
+            row = FileScanResult(**raw)
+            by_index[idx] = row
+            if row.errors:
+                errors_count += 1
+            processed = len(by_index)
+            if processed % 25 == 0 or processed == total:
+                emit(f"Processed {processed}/{total} files...")
     else:
         with ProcessPoolExecutor(max_workers=config.workers) as executor:
             futures = {
@@ -171,10 +190,20 @@ def run_scan(config: ScanConfig) -> Path:
             for future in as_completed(futures):
                 idx = futures[future]
                 raw = future.result()
-                by_index[idx] = FileScanResult(**raw)
+                row = FileScanResult(**raw)
+                by_index[idx] = row
+                if row.errors:
+                    errors_count += 1
+                processed = len(by_index)
+                if processed % 25 == 0 or processed == total:
+                    emit(f"Processed {processed}/{total} files...")
 
     ordered_rows = [by_index[idx] for idx, _ in indexed_files]
 
     output_path = config.out_dir / "result.csv"
     write_result_csv(output_path, ordered_rows)
+    emit(
+        "Scan completed. "
+        f"Files: {total}, with read/parse errors: {errors_count}, output: {output_path.as_posix()}"
+    )
     return output_path
