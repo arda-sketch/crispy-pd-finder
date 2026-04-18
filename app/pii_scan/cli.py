@@ -41,6 +41,24 @@ def build_parser() -> argparse.ArgumentParser:
         default=",".join(sorted(DEFAULT_INCLUDE_EXTS)),
         help="Comma-separated extension whitelist",
     )
+    scan.add_argument(
+        "--progress-interval-sec",
+        type=int,
+        default=5,
+        help="Heartbeat interval in seconds when no files are finishing",
+    )
+    scan.add_argument(
+        "--show-slowest",
+        type=int,
+        default=3,
+        help="How many currently slowest in-flight files to display in heartbeat",
+    )
+    scan.add_argument(
+        "--file-timeout-sec",
+        type=int,
+        default=0,
+        help="Per-file processing timeout in seconds (0 disables timeout)",
+    )
 
     return parser
 
@@ -63,6 +81,9 @@ def run_scan_command(args: argparse.Namespace) -> int:
         max_pdf_ocr_pages=max(0, int(args.max_pdf_ocr_pages)),
         ocr_lang=str(args.ocr_lang),
         include_exts=include_exts,
+        progress_interval_sec=max(1, int(args.progress_interval_sec)),
+        show_slowest=max(1, int(args.show_slowest)),
+        file_timeout_sec=max(0, int(args.file_timeout_sec)),
     )
 
     try:

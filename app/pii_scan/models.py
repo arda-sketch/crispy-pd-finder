@@ -19,6 +19,9 @@ class ScanConfig:
     max_pdf_ocr_pages: int
     ocr_lang: str
     include_exts: set[str]
+    progress_interval_sec: int = 5
+    show_slowest: int = 3
+    file_timeout_sec: int = 0
 
 
 @dataclass(slots=True)
