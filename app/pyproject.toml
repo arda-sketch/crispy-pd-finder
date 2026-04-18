@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pii-scan"
+version = "0.1.0"
+description = "PII scanner for mixed corporate file storages"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "chardet>=5.2.0",
+  "beautifulsoup4>=4.12.0",
+  "python-docx>=1.1.0",
+  "striprtf>=0.0.28",
+  "pymupdf>=1.24.0",
+  "pandas>=2.2.0",
+  "openpyxl>=3.1.0",
+  "pyarrow>=15.0.0",
+  "Pillow>=10.0.0",
+  "pytesseract>=0.3.10",
+  "natasha>=1.6.0",
+]
+
+[project.scripts]
+pii-scan = "pii_scan.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "."}
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["pii_scan*"]
